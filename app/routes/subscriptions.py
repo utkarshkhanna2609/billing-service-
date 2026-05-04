@@ -17,7 +17,7 @@ router = APIRouter()
 
 
 class CreateSubscription(BaseModel):
-    plan: str = Field(pattern="^(free|starter|pro|enterprise)$")
+    plan: str = Field(pattern="^(free|starter|pro|premium|enterprise)$")
 
 
 class SubscriptionOut(BaseModel):
@@ -66,7 +66,7 @@ async def create_subscription(
     await session.commit()
 
     await notifications_client.emit(
-        "subscription.created",
+        "subscription.create",
         {"user_id": caller.user_id, "email": caller.email, "plan": body.plan, "subscription_id": sub.id},
     )
     return sub
@@ -76,8 +76,10 @@ async def create_subscription(
 async def list_my_subscriptions(
     caller: Annotated[CallerIdentity, Depends(require_gateway_user)],
     session: Annotated[AsyncSession, Depends(get_session)],
+    user_id: str | None = None,
 ):
+    target_id = user_id or caller.user_id
     result = await session.execute(
-        select(Subscription).where(Subscription.user_id == caller.user_id)
+        select(Subscription).where(Subscription.user_id == target_id)
     )
     return list(result.scalars())

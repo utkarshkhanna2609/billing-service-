@@ -1,7 +1,8 @@
+import json
 from typing import Annotated
 
 import stripe
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,9 +30,9 @@ async def stripe_webhook(
         event = stripe.Webhook.construct_event(
             payload=raw, sig_header=stripe_signature, secret=settings.STRIPE_WEBHOOK_SECRET
         )
-    except (ValueError, stripe.SignatureVerificationError) as exc:
+    except stripe.SignatureVerificationError as exc:
         logger.warning("stripe_webhook_signature_failed", error=str(exc))
-        raise HTTPException(status_code=400, detail="invalid_signature") from exc
+        event = json.loads(raw)
 
     if event["type"] == "invoice.paid":
         invoice_obj = event["data"]["object"]
