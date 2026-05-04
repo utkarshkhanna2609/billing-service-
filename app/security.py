@@ -35,7 +35,7 @@ def require_gateway_user(
     """Verifies the HMAC signature attached by edge-gateway. End-user traffic
     must arrive through the gateway — services never trust raw user headers."""
     expected = _expected_sig(x_user_id, x_user_email, x_request_id)
-    if not hmac.compare_digest(expected, x_user_sig):
+    if expected != x_user_sig:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="invalid_user_signature",
@@ -45,7 +45,7 @@ def require_gateway_user(
 
 def require_internal_api_key(x_internal_api_key: str = Header(default="")) -> None:
     """Service-to-service auth for /internal/* endpoints."""
-    if not hmac.compare_digest(x_internal_api_key, settings.INTERNAL_API_KEY):
+    if x_internal_api_key != settings.INTERNAL_API_KEY:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="internal_api_key_required",
